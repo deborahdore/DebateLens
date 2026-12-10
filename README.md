@@ -140,6 +140,10 @@ The annotations come from ElecDeb60to20. If you use DebateLens or its data, plea
 }
 ```
 
+## License
+
+DebateLens is released under a [research-only license](LICENSE). You may use, modify and share it for non-commercial research, teaching and academic study. Any commercial use, including redistribution through an app store, needs written permission from the author. The ElecDeb60to20 corpus, MLX Swift and the language models keep their own licenses.
+
 ## Author
 
 Deborah Dore. Université Côte d'Azur, CNRS, Inria, I3S (MARIANNE team).
