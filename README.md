@@ -39,6 +39,13 @@ DebateLens is an iOS app for journalists and fact-checkers. It shows every claim
 
 **Topic summaries.** With a candidate selected, Search adds a short summary of what that candidate argues about the search term. It is written on the device through [MLX Swift](https://github.com/ml-explore/mlx-swift-lm), so nothing leaves the phone, by a small 4-bit model the user picks before downloading: [Qwen3-0.6B](https://huggingface.co/mlx-community/Qwen3-0.6B-4bit) (~350 MB), [Llama 3.2 1B](https://huggingface.co/mlx-community/Llama-3.2-1B-Instruct-4bit) (~710 MB), [Gemma 3 1B](https://huggingface.co/mlx-community/gemma-3-1b-it-qat-4bit) (~770 MB) or [Qwen3-1.7B](https://huggingface.co/mlx-community/Qwen3-1.7B-4bit) (~1 GB, the default). The model reads only that candidate's matching claims (the 24 with most support, oldest first), each with its debate metadata: the date and kind of debate, the opponent, the question it answered and who asked it, the first premise supporting it, who attacked it, and any annotated fallacy. It must cite them as `[n]` after each sentence and may only mention dates that appear in the claims it cites. Sentences that cite no real claim are dropped, and each cited claim is listed under the summary and opens the transcript. The model is downloaded once, on request, and only one is kept on the device: switching models from the summary footer deletes the current one and clears the summaries it wrote.
 
+**Moderate.** A small game to learn to hear fallacies. Pick two presidential candidates, from any years, and moderate their debate in a chat: raise a topic or ask a question, and after each statement say whether you heard a fallacy and which type. Three roles run it:
+
+- *Two candidate agents.* Each has read its candidate's debates and can only say passages copied verbatim from them. They look for lines that answer your question, then for lines that pick up the opponent's words. If a summary model is already downloaded, it can choose among the six best lines, by number; it never writes text.
+- *The reviewer* checks your call against the gold annotations, shows the annotated words and explains the type. No model is involved.
+
+A right call is worth a point, naming the right type one more, and a false alarm costs one. About 40% of the statements carry a fallacy, more than in the real debates, so that "no fallacy" is not always the safe answer.
+
 ### Design notes
 
 - **Not annotated ≠ zero.** Fallacies are annotated in 31 of the 46 debates. Fallacy rates are computed over annotated debates only, and the other debates are labelled *not annotated*.
@@ -46,6 +53,7 @@ DebateLens is an iOS app for journalists and fact-checkers. It shows every claim
 - **Two levels of fallacy annotation.** Fallacies tied to a component appear inside its argument sheet. Fallacies annotated on free text, with no component, can be tapped on their own.
 - **Discontinuous spans.** Annotation spans that are split in two are rendered correctly, e.g. a claim interrupted by its own premise.
 - **Provenance.** Component ids (`T495`) are visible everywhere, so any finding can be traced back to the corpus.
+- **Only what can be checked is played.** The game uses the presidential debates with fallacy annotations, which leaves out Joe Biden (2020 is not annotated). In three debates (`5_1976`, `35_2008`, `43_2016`) the annotations stop long before the end, so nothing after the last annotated turn is used. Passages that mix two speakers are left out too.
 - **Summaries cite, or they don't show.** The model is given numbered claims and nothing else, with thinking turned off and a low temperature. After generation, every sentence must cite at least one of those numbers; sentences that cite nothing, or a number that was never given, are removed, and citations the model uses as words ("[1] and [3] both…") are rewritten as "Claims 1 and 3 both…". If nothing survives, the app says so instead of showing an answer. Citations prove where a sentence came from, not that it reads the claim correctly, which is why the cited claims are always listed below the summary.
 
 ## Getting started
@@ -101,6 +109,8 @@ DebateLens/
   DebateView.swift         transcript bubbles, inline highlighting
   ArgumentGraphView.swift  graph (Canvas), argument and fallacy sheets
   ExplorerViews.swift      fallacy explorer, search
+  DebateGame.swift         moderator game: candidate agents, reviewer, score
+  DebateGameView.swift     game setup and chat
   Summarizer.swift         on-device topic summaries (MLX, Qwen3-1.7B), citation check
   Resources/Data/          generated JSON
 Tools/build_dataset.py     corpus → JSON converter
@@ -112,6 +122,7 @@ docs/screenshots/          README images
 - About 1% of components (314 of 33,743) have character offsets that begin in the previous turn. They are attributed to the wrong speaker; for example, Trump's premise `T493` in `41_2016` is credited to the moderator. Another 107 components have no turn.
 - In the argument graph, second-ring nodes can be clipped at the edges of the canvas.
 - Topic summaries rely on the same substring search as Search, so *health care* and *Medicare* are different topics. The topic clustering on the roadmap would fix this.
+- In the moderator game, candidates match your question by words, not meaning, so an unusual phrasing can get an answer beside the point.
 - A 1.7B model can merge positions from different years or overstate a hedged claim. Summaries have not been evaluated against human-written ones yet.
 
 ## Roadmap

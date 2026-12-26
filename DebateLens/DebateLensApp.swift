@@ -28,6 +28,8 @@ struct RootView: View {
                 .tabItem { Label("Fallacies", systemImage: "exclamationmark.triangle") }
             NavigationStack { SearchView().withRoutes() }
                 .tabItem { Label("Search", systemImage: "magnifyingglass") }
+            NavigationStack { ModeratorView().withRoutes() }
+                .tabItem { Label("Moderate", systemImage: "person.wave.2") }
         }
     }
 }

@@ -155,6 +155,20 @@ final class Summarizer {
         }
     }
 
+    /// A few tokens from the downloaded model, for the moderator game, where candidates pick a line by number.
+    /// Never starts a download, and returns nil when the model is missing or busy with a summary.
+    func shortReply(instructions: String, prompt: String) async -> String? {
+        guard UserDefaults.standard.bool(forKey: Self.readyKey), !isBusy,
+              loading != nil || Self.cacheSize() > model.bytes / 2,     // iOS may have purged the caches folder; prepare() would download again
+              let container = try? await prepare() else { return nil }
+        let session = ChatSession(container, instructions: instructions,
+                                  generateParameters: GenerateParameters(maxTokens: 12, temperature: 0.7, topP: 0.9),
+                                  additionalContext: ["enable_thinking": false])
+        var reply = ""
+        do { for try await chunk in session.streamResponse(to: prompt) { reply += chunk } } catch { return nil }
+        return reply.replacing(try! Regex(#"(?s)<think>.*?</think>"#), with: "")
+    }
+
     /// The Hugging Face client throws plain Swift errors with no localized text, which `localizedDescription` turns into
     /// "The operation couldn't be completed. (HuggingFace.HTTPClientError error 1.)"; for those, their own description is shown.
     static func message(for error: Error) -> String {

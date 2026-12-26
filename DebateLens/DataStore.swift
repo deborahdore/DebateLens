@@ -39,8 +39,9 @@ final class DataStore {
         return d
     }
 
-    /// Loads every debate off the main thread; needed for global search and the fallacy explorer.
-    func loadAll() async {
+    /// Decodes every debate off the main thread; needed for global search and the fallacy explorer.
+    /// On the main actor, like `load`, so that the views and both loads never touch the cache at the same time.
+    @MainActor func loadAll() async {
         guard !allLoaded else { return }
         let ids = index.debates.map(\.id)
         for (i, id) in ids.enumerated() where debates[id] == nil {
@@ -49,6 +50,15 @@ final class DataStore {
             loadingProgress = Double(i + 1) / Double(ids.count)
         }
         allLoaded = true
+    }
+
+    /// Decodes some debates off the main thread, for views that need only a few.
+    @MainActor func load(_ ids: [String]) async -> [Debate] {
+        for id in ids where debates[id] == nil {
+            let d = await Task.detached(priority: .userInitiated) { DataStore.decode(id) }.value
+            debates[id] = d
+        }
+        return ids.compactMap { debates[$0] }
     }
 
     // MARK: cross-debate queries (require loadAll)
